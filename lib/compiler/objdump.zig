@@ -1,9 +1,3 @@
-const std = @import("std");
-const Io = std.Io;
-const fatal = std.process.fatal;
-const mem = std.mem;
-const assert = std.debug.assert;
-
 var stdout_buffer: [4000]u8 = undefined;
 
 pub fn main(init: std.process.Init) !void {
@@ -91,3 +85,9 @@ const usage =
     \\  -h, --help                              Print this help and exit
     \\
 ;
+
+const std = @import("std");
+const Io = std.Io;
+const fatal = std.process.fatal;
+const mem = std.mem;
+const assert = std.debug.assert;
