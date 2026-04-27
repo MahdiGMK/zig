@@ -75,9 +75,27 @@ pub fn buildTsan(comp: *Compilation, prog_node: std.Progress.Node) BuildError!vo
         return error.AlreadyReported;
     };
 
-    const common_flags = [_][]const u8{
+    // On non-Darwin, TSan is a static library linked into the main
+    // executable. Zig compiles it with -fPIC (required for PIE), which
+    // causes tsan_preinit.cpp to skip emitting a .preinit_array entry
+    // (guarded by #if !defined(PIC)). Without .preinit_array, __tsan_init
+    // never runs before shared library constructors, so any library
+    // constructor that calls malloc() crashes in TSan's uninitialized
+    // interceptor. Force-defining this macro restores the .preinit_array
+    // entry, matching clang's behavior.
+    // Darwin doesn't use .preinit_array (Mach-O has no equivalent) and
+    // links TSan as a dynamic library, so this flag is not needed there.
+    const darwin_flags = [_][]const u8{
         "-DTSAN_CONTAINS_UBSAN=0",
     };
+    const non_darwin_flags = [_][]const u8{
+        "-DTSAN_CONTAINS_UBSAN=0",
+        "-DSANITIZER_CAN_USE_PREINIT_ARRAY=1",
+    };
+    const common_flags: []const []const u8 = if (target.os.tag.isDarwin())
+        &darwin_flags
+    else
+        &non_darwin_flags;
 
     const root_mod = Module.create(arena, .{
         .paths = .{
@@ -103,7 +121,7 @@ pub fn buildTsan(comp: *Compilation, prog_node: std.Progress.Node) BuildError!vo
             .code_model = comp.root_mod.code_model,
         },
         .global = config,
-        .cc_argv = &common_flags,
+        .cc_argv = common_flags,
         .parent = null,
     }) catch |err| {
         comp.lockAndSetMiscFailure(

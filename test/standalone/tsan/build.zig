@@ -55,4 +55,41 @@ pub fn build(b: *std.Build) !void {
             },
         }
     }
+
+    // Native-only runtime test: verify that a TSan-enabled binary doesn't
+    // crash on startup when linked against a shared library whose constructor
+    // calls malloc(). Regression test for ziglang/zig#32106.
+    // .preinit_array is an ELF concept, so this only applies to Linux
+    // (FreeBSD holds rtld_bind_lock during .preinit_array which causes
+    // different problems; NetBSD/Solaris are untested).
+    const host = b.graph.host;
+    if (host.result.os.tag == .linux) {
+        // Build a C shared library with a constructor that calls malloc().
+        const lib = b.addLibrary(.{
+            .linkage = .dynamic,
+            .name = "with_ctor",
+            .root_module = b.createModule(.{
+                .target = host,
+                .link_libc = true,
+            }),
+        });
+        lib.root_module.addCSourceFile(.{ .file = b.path("lib_with_ctor.c") });
+
+        // Build a TSan-enabled executable that links the shared library.
+        const exe = b.addExecutable(.{
+            .name = "tsan_ctor_test",
+            .root_module = b.createModule(.{
+                .root_source_file = b.path("main_ctor_test.zig"),
+                .target = host,
+                .optimize = .Debug,
+                .sanitize_thread = true,
+                .link_libc = true,
+            }),
+        });
+        exe.root_module.linkLibrary(lib);
+
+        // Run the binary. Before the fix, this would SIGSEGV during startup.
+        const run = b.addRunArtifact(exe);
+        test_step.dependOn(&run.step);
+    }
 }
