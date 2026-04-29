@@ -752,7 +752,7 @@ fn legalizeBody(l: *Legalize, body_start: usize, body_len: usize) Error!void {
                 const extra = l.extraData(Air.StructField, ty_pl.payload).data;
                 switch (l.typeOf(extra.struct_operand).containerLayout(zcu)) {
                     .auto, .@"extern" => {},
-                    .@"packed" => continue :inst l.replaceInst(inst, .block, try l.packedStructFieldValBlockPayload(inst)),
+                    .@"bitpack" => continue :inst l.replaceInst(inst, .block, try l.packedStructFieldValBlockPayload(inst)),
                 }
             },
             .set_union_tag,
@@ -853,9 +853,9 @@ fn legalizeBody(l: *Legalize, body_start: usize, body_len: usize) Error!void {
                     .@"union" => unreachable,
                     .@"struct" => switch (agg_ty.containerLayout(zcu)) {
                         .auto, .@"extern" => {},
-                        .@"packed" => switch (agg_ty.structFieldCount(zcu)) {
+                        .@"bitpack" => switch (agg_ty.structFieldCount(zcu)) {
                             0 => unreachable,
-                            // An `aggregate_init` of a packed struct with 1 field is just a fancy bitcast.
+                            // An `aggregate_init` of a bitpack struct with 1 field is just a fancy bitcast.
                             1 => continue :inst l.replaceInst(inst, .bitcast, .{ .ty_op = .{
                                 .ty = .fromType(agg_ty),
                                 .operand = @enumFromInt(l.air_extra.items[ty_pl.payload]),
