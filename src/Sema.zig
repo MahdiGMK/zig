@@ -5035,8 +5035,6 @@ fn zirCompileError(sema: *Sema, block: *Block, inst: Zir.Inst.Index) CompileErro
     const args = sema.code.refSlice(extra.end, extra.data.operands_len);
 
     for (args, 0..) |arg_ref, arg_i| {
-        if (arg_i != 0) writer.writeByte(' ') catch return error.OutOfMemory;
-
         const arg = sema.resolveInst(arg_ref);
         const arg_ty = sema.typeOf(arg);
         if (arg_ty.zigTypeTag(zcu) == .type) {

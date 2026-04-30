@@ -5,7 +5,7 @@ export fn entry1() void {
 const E = enum(u8) { _ };
 const S = struct {};
 export fn entry2() void {
-    @compileError("I like", E, "more than", S);
+    @compileError("I like ", E, " more than ", S);
 }
 
 export fn entry3() void {
@@ -15,7 +15,7 @@ export fn entry3() void {
 }
 
 export fn entry4() void {
-    @compileError("this type is undefined:", @as(type, undefined));
+    @compileError("this type is undefined: ", @as(type, undefined));
 }
 
 // error
