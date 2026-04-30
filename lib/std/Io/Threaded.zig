@@ -17373,6 +17373,7 @@ const use_parking_futex = switch (native_os) {
     .windows => true, // RtlWaitOnAddress is a userland implementation anyway
     .netbsd => true, // NetBSD has `futex(2)`, but it's historically been quite buggy. TODO: evaluate whether it's okay to use now.
     .illumos => true, // Illumos has no futex mechanism
+    .haiku => true, // Haiku has no futex mechanism
     else => false,
 };
 const use_parking_sleep = switch (native_os) {
@@ -17958,6 +17959,25 @@ fn park(
             }
         },
         .illumos => @panic("TODO: illumos lwp_park"),
+        .haiku => {
+            const TLS_USER_THREAD_SLOT = 4;
+            const B_ABSOLUTE_TIMEOUT = 0x10;
+            const timestamp = switch (timeout) {
+                .none => std.math.maxInt(i64), // B_INFINITE_TIMEOUT
+                .deadline => |deadline| deadline.raw.toMicroseconds(),
+                .duration => |duration| nowPosix(duration.clock).addDuration(duration.raw).toMicroseconds(),
+            };
+            const user_thread: *posix.system.user_thread = @ptrCast(@alignCast(posix.system.tls_get(TLS_USER_THREAD_SLOT)));
+            while (true) {
+                user_thread.wait_status = 1;
+                switch (posix.system._kern_block_thread(B_ABSOLUTE_TIMEOUT, timestamp)) {
+                    0 => return,
+                    posix.E.B_TIMED_OUT => return error.Timeout,
+                    posix.E.B_INTERRUPTED => {},
+                    else => unreachable,
+                }
+            }
+        },
         else => comptime unreachable,
     }
 }
@@ -18000,6 +18020,12 @@ fn unpark(tids: []const UnparkTid, addr_hint: ?*const anyopaque) void {
             }
         },
         .illumos => @panic("TODO: illumos lwp_unpark"),
+        .haiku => {
+            switch (posix.system._kern_unblock_threads(@ptrCast(@constCast(tids.ptr)), @intCast(tids.len), 0)) {
+                0 => {},
+                else => unreachable,
+            }
+        },
         else => comptime unreachable,
     }
 }
