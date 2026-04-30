@@ -11227,10 +11227,12 @@ pub const zoneid_t = illumos.zoneid_t;
 
 pub const DirEnt = haiku.DirEnt;
 pub const _get_next_image_info = haiku._get_next_image_info;
+pub const _kern_block_thread = haiku._kern_block_thread;
 pub const _kern_open_dir = haiku._kern_open_dir;
 pub const _kern_read_dir = haiku._kern_read_dir;
 pub const _kern_read_stat = haiku._kern_read_stat;
 pub const _kern_rewind_dir = haiku._kern_rewind_dir;
+pub const _kern_unblock_threads = haiku._kern_unblock_threads;
 pub const area_id = haiku.area_id;
 pub const find_thread = haiku.find_thread;
 pub const get_system_info = haiku.get_system_info;
@@ -11242,6 +11244,8 @@ pub const status_t = haiku.status_t;
 pub const system_info = haiku.system_info;
 pub const team_id = haiku.team_id;
 pub const thread_id = haiku.thread_id;
+pub const tls_get = haiku.tls_get;
+pub const user_thread = haiku.user_thread;
 pub const writev_pos = haiku.writev_pos;
 
 pub const AUTH = openbsd.AUTH;

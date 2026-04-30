@@ -17,6 +17,8 @@ comptime {
     assert(builtin.os.tag == .haiku); // Prevent access of std.c symbols on wrong OS.
 }
 
+pub extern "root" fn _kern_block_thread(flags: u32, timeout: i64) status_t;
+pub extern "root" fn _kern_unblock_threads(threads: [*]thread_id, count: u32, status: status_t) status_t;
 pub extern "root" fn _kern_open_dir(fd: fd_t, path: [*:0]const u8) fd_t;
 pub extern "root" fn _kern_read_dir(fd: fd_t, buffer: [*]u8, bufferSize: usize, maxCount: u32) isize;
 pub extern "root" fn _kern_rewind_dir(fd: fd_t) status_t;
@@ -26,6 +28,8 @@ pub extern "root" fn find_thread(thread_name: ?*anyopaque) i32;
 pub extern "root" fn get_system_info(system_info: *system_info) usize;
 
 pub extern "root" fn _get_next_image_info(team: team_id, cookie: *i32, image_info: *image_info, size: usize) i32;
+
+pub extern "root" fn tls_get(index: i32) ?*anyopaque;
 
 pub extern "root" fn _errnop() *i32;
 
@@ -76,6 +80,14 @@ pub const system_info = extern struct {
     kernel_build_time: [32]u8,
     kernel_version: i64,
     abi: u32,
+};
+
+pub const user_thread = extern struct {
+    pthread: ?*anyopaque,
+    flags: u32,
+    wait_status: status_t,
+    defer_signals: i32,
+    pending_signals: std.c.sigset_t,
 };
 
 pub const area_id = i32;
